@@ -1,0 +1,152 @@
+import * as THREE from 'three';
+import { Paddle, Ball, Brick, GameConfig } from '../types/game';
+
+export class GameObjectFactory {
+  static createPaddle(config: GameConfig): Paddle {
+    const geometry = new THREE.BoxGeometry(2, 0.2, 1);
+    const material = new THREE.MeshPhongMaterial({ 
+      color: 0x00ff00,
+      shininess: 100 
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    
+    mesh.position.set(0, -config.height / 2 + 1, 0);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    
+    return {
+      mesh,
+      speed: config.paddleSpeed,
+      boundaries: {
+        left: -config.width / 2 + 1,
+        right: config.width / 2 - 1
+      }
+    };
+  }
+
+  static createBall(config: GameConfig): Ball {
+    const geometry = new THREE.SphereGeometry(0.2, 16, 16);
+    const material = new THREE.MeshPhongMaterial({ 
+      color: 0xffffff,
+      shininess: 100 
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    
+    mesh.position.set(0, -config.height / 2 + 2, 0);
+    mesh.castShadow = true;
+    
+    // Create directional arrow
+    const direction = new THREE.Vector3(0, 1, 0);
+    const origin = new THREE.Vector3(0, 0, 0);
+    const length = 0.6;
+    const arrowColor = 0xffff00;
+    const directionArrow = new THREE.ArrowHelper(direction, origin, length, arrowColor, length * 0.3, length * 0.2);
+    
+    return {
+      mesh,
+      velocity: new THREE.Vector3(0, config.ballSpeed, 0),
+      speed: config.ballSpeed,
+      radius: 0.2,
+      directionArrow
+    };
+  }
+
+  static createBricks(config: GameConfig): Brick[] {
+    const bricks: Brick[] = [];
+    const brickWidth = (config.width - 2) / config.brickCols;
+    const brickHeight = 0.5;
+    const brickDepth = 1;
+    
+    const colors = [
+      new THREE.Color(0xff0000), // Red
+      new THREE.Color(0xff8800), // Orange
+      new THREE.Color(0xffff00), // Yellow
+      new THREE.Color(0x00ff00), // Green
+      new THREE.Color(0x0088ff), // Blue
+      new THREE.Color(0x8800ff), // Purple
+    ];
+
+    for (let row = 0; row < config.brickRows; row++) {
+      for (let col = 0; col < config.brickCols; col++) {
+        const geometry = new THREE.BoxGeometry(brickWidth - 0.1, brickHeight, brickDepth);
+        const colorIndex = row % colors.length;
+        const material = new THREE.MeshPhongMaterial({ 
+          color: colors[colorIndex],
+          shininess: 50 
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        
+        const x = -config.width / 2 + brickWidth / 2 + col * brickWidth + 1;
+        const y = config.height / 2 - 2 - row * (brickHeight + 0.2);
+        const z = 0;
+        
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        
+        const points = (config.brickRows - row) * 10;
+        
+        bricks.push({
+          mesh,
+          position: new THREE.Vector3(x, y, z),
+          destroyed: false,
+          points,
+          color: colors[colorIndex].clone()
+        });
+      }
+    }
+    
+    return bricks;
+  }
+
+  static createWalls(config: GameConfig): THREE.Mesh[] {
+    const walls: THREE.Mesh[] = [];
+    const wallMaterial = new THREE.MeshPhongMaterial({ 
+      color: 0x444444,
+      transparent: true,
+      opacity: 0.3 
+    });
+    
+    const leftWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, config.height, config.depth),
+      wallMaterial
+    );
+    leftWall.position.set(-config.width / 2, 0, 0);
+    leftWall.receiveShadow = true;
+    walls.push(leftWall);
+    
+    const rightWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, config.height, config.depth),
+      wallMaterial
+    );
+    rightWall.position.set(config.width / 2, 0, 0);
+    rightWall.receiveShadow = true;
+    walls.push(rightWall);
+    
+    const topWall = new THREE.Mesh(
+      new THREE.BoxGeometry(config.width, 0.2, config.depth),
+      wallMaterial
+    );
+    topWall.position.set(0, config.height / 2, 0);
+    topWall.receiveShadow = true;
+    walls.push(topWall);
+    
+    const backWall = new THREE.Mesh(
+      new THREE.BoxGeometry(config.width, config.height, 0.2),
+      wallMaterial
+    );
+    backWall.position.set(0, 0, -config.depth / 2);
+    backWall.receiveShadow = true;
+    walls.push(backWall);
+    
+    const frontWall = new THREE.Mesh(
+      new THREE.BoxGeometry(config.width, config.height, 0.2),
+      wallMaterial
+    );
+    frontWall.position.set(0, 0, config.depth / 2);
+    frontWall.receiveShadow = true;
+    walls.push(frontWall);
+    
+    return walls;
+  }
+}

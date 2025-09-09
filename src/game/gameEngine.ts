@@ -1,0 +1,386 @@
+import * as THREE from 'three';
+import { GameConfig, GameState, GameObjects, GameEvent, EventData } from '../types/game';
+import { GameObjectFactory } from './gameObjects';
+import { PhysicsEngine } from '../utils/physics';
+import { InputManager } from './inputManager';
+import { EventEmitter } from '../utils/eventEmitter';
+
+export class GameEngine extends EventEmitter {
+  private scene!: THREE.Scene;
+  private camera!: THREE.PerspectiveCamera;
+  private renderer!: THREE.WebGLRenderer;
+  private config: GameConfig;
+  private state: GameState;
+  private gameObjects!: GameObjects;
+  private physics: PhysicsEngine;
+  private inputManager: InputManager;
+  private clock: THREE.Clock;
+  private animationId: number | null = null;
+  private ballLaunched = false;
+
+  constructor(container: HTMLElement) {
+    super();
+    
+    this.config = {
+      width: 20,
+      height: 15,
+      depth: 10,
+      paddleSpeed: 15,
+      ballSpeed: 8,
+      brickRows: 6,
+      brickCols: 10,
+      lives: 3
+    };
+
+    this.state = {
+      score: 0,
+      level: 1,
+      lives: this.config.lives,
+      isRunning: false,
+      isPaused: false,
+      gameOver: false
+    };
+
+    this.setupScene(container);
+    this.setupLighting();
+    this.setupGameObjects();
+    this.physics = new PhysicsEngine();
+    this.inputManager = new InputManager();
+    this.clock = new THREE.Clock();
+    
+    this.setupInputEvents();
+    this.setupWindowResize();
+    
+    this.render();
+  }
+
+  private setupScene(container: HTMLElement): void {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x001122);
+    
+    this.camera = new THREE.PerspectiveCamera(
+      75,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      1000
+    );
+    this.camera.position.set(0, 0, 12);
+    this.camera.lookAt(0, 0, 0);
+    
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setSize(container.clientWidth, container.clientHeight);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.setClearColor(0x001122);
+    
+    container.appendChild(this.renderer.domElement);
+  }
+
+  private setupLighting(): void {
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+    this.scene.add(ambientLight);
+    
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(10, 10, 5);
+    directionalLight.castShadow = true;
+    directionalLight.shadow.mapSize.width = 2048;
+    directionalLight.shadow.mapSize.height = 2048;
+    directionalLight.shadow.camera.near = 0.5;
+    directionalLight.shadow.camera.far = 50;
+    directionalLight.shadow.camera.left = -15;
+    directionalLight.shadow.camera.right = 15;
+    directionalLight.shadow.camera.top = 15;
+    directionalLight.shadow.camera.bottom = -15;
+    this.scene.add(directionalLight);
+    
+    const pointLight = new THREE.PointLight(0xffffff, 0.5, 30);
+    pointLight.position.set(0, 5, 8);
+    this.scene.add(pointLight);
+  }
+
+  private setupGameObjects(): void {
+    const paddle = GameObjectFactory.createPaddle(this.config);
+    const ball = GameObjectFactory.createBall(this.config);
+    const bricks = GameObjectFactory.createBricks(this.config);
+    const walls = GameObjectFactory.createWalls(this.config);
+
+    this.gameObjects = { paddle, ball, bricks, walls };
+
+    this.scene.add(paddle.mesh);
+    this.scene.add(ball.mesh);
+    this.scene.add(ball.directionArrow);
+    bricks.forEach(brick => this.scene.add(brick.mesh));
+    walls.forEach(wall => this.scene.add(wall));
+  }
+
+  private setupInputEvents(): void {
+    this.inputManager.on('spacePressed', () => {
+      if (!this.state.isRunning && !this.state.gameOver) {
+        this.startGame();
+      } else if (!this.ballLaunched && this.state.isRunning) {
+        this.launchBall();
+      }
+    });
+
+    this.inputManager.on('pausePressed', () => {
+      if (this.state.isRunning) {
+        this.togglePause();
+      }
+    });
+
+    this.inputManager.on('resetPressed', () => {
+      this.resetGame();
+    });
+
+    this.inputManager.on('windowBlur', () => {
+      if (this.state.isRunning && !this.state.isPaused) {
+        this.togglePause();
+      }
+    });
+  }
+
+  private setupWindowResize(): void {
+    window.addEventListener('resize', () => {
+      const container = this.renderer.domElement.parentElement!;
+      this.camera.aspect = container.clientWidth / container.clientHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+  }
+
+  private gameLoop(): void {
+    if (!this.state.isRunning || this.state.isPaused) return;
+
+    const deltaTime = this.clock.getDelta();
+    
+    this.updatePaddle(deltaTime);
+    this.updateBall(deltaTime);
+    this.checkCollisions();
+    this.checkGameConditions();
+  }
+
+  private updatePaddle(deltaTime: number): void {
+    const inputState = this.inputManager.getInputState();
+    const paddle = this.gameObjects.paddle;
+    
+    if (inputState.left && paddle.mesh.position.x > paddle.boundaries.left) {
+      paddle.mesh.position.x -= paddle.speed * deltaTime;
+    }
+    if (inputState.right && paddle.mesh.position.x < paddle.boundaries.right) {
+      paddle.mesh.position.x += paddle.speed * deltaTime;
+    }
+    
+    paddle.mesh.position.x = Math.max(
+      paddle.boundaries.left,
+      Math.min(paddle.boundaries.right, paddle.mesh.position.x)
+    );
+
+    if (!this.ballLaunched) {
+      this.gameObjects.ball.mesh.position.x = paddle.mesh.position.x;
+      this.updateBallArrow();
+    }
+  }
+
+  private updateBall(deltaTime: number): void {
+    if (!this.ballLaunched) return;
+
+    const ball = this.gameObjects.ball;
+    this.physics.applyBallPhysics(ball, deltaTime);
+    this.physics.checkBallWallCollision(ball, this.config.width, this.config.height, this.config.depth);
+    this.updateBallArrow();
+  }
+
+  private updateBallArrow(): void {
+    const ball = this.gameObjects.ball;
+    
+    // Update arrow position to match ball position
+    ball.directionArrow.position.copy(ball.mesh.position);
+    
+    // Update arrow direction based on ball velocity
+    if (ball.velocity.length() > 0) {
+      const direction = ball.velocity.clone().normalize();
+      ball.directionArrow.setDirection(direction);
+      // Make arrow visible when ball is moving
+      ball.directionArrow.visible = true;
+    } else {
+      // Hide arrow when ball is stationary
+      ball.directionArrow.visible = false;
+    }
+  }
+
+  private checkCollisions(): void {
+    const ball = this.gameObjects.ball;
+    const paddle = this.gameObjects.paddle;
+    
+    if (this.physics.checkBallPaddleCollision(ball, paddle)) {
+      // Ball hit paddle
+    }
+    
+    this.gameObjects.bricks.forEach((brick, index) => {
+      if (this.physics.checkBallBrickCollision(ball, brick)) {
+        this.destroyBrick(index);
+      }
+    });
+    
+    if (this.physics.isBallBelowPaddle(ball, paddle.mesh.position.y)) {
+      this.ballLost();
+    }
+  }
+
+  private checkGameConditions(): void {
+    const remainingBricks = this.gameObjects.bricks.filter(brick => !brick.destroyed);
+    
+    if (remainingBricks.length === 0) {
+      this.levelComplete();
+    }
+  }
+
+  private destroyBrick(index: number): void {
+    const brick = this.gameObjects.bricks[index];
+    if (brick.destroyed) return;
+    
+    brick.destroyed = true;
+    this.scene.remove(brick.mesh);
+    
+    this.state.score += brick.points;
+    this.emit(GameEvent.SCORE_UPDATE, { score: this.state.score } as EventData[GameEvent.SCORE_UPDATE]);
+    this.emit(GameEvent.BRICK_HIT, { points: brick.points, position: brick.position } as EventData[GameEvent.BRICK_HIT]);
+  }
+
+  private ballLost(): void {
+    this.ballLaunched = false;
+    this.state.lives--;
+    
+    this.emit(GameEvent.LIVES_UPDATE, { lives: this.state.lives } as EventData[GameEvent.LIVES_UPDATE]);
+    this.emit(GameEvent.BALL_LOST, { livesRemaining: this.state.lives } as EventData[GameEvent.BALL_LOST]);
+    
+    if (this.state.lives <= 0) {
+      this.gameOver();
+    } else {
+      this.physics.resetBallPosition(this.gameObjects.ball, this.gameObjects.paddle);
+    }
+  }
+
+  private levelComplete(): void {
+    const bonus = this.state.level * 100;
+    this.state.score += bonus;
+    this.state.level++;
+    
+    this.emit(GameEvent.LEVEL_COMPLETE, { level: this.state.level - 1, bonus } as EventData[GameEvent.LEVEL_COMPLETE]);
+    this.emit(GameEvent.SCORE_UPDATE, { score: this.state.score } as EventData[GameEvent.SCORE_UPDATE]);
+    this.emit(GameEvent.LEVEL_UPDATE, { level: this.state.level } as EventData[GameEvent.LEVEL_UPDATE]);
+    
+    this.nextLevel();
+  }
+
+  private gameOver(): void {
+    this.state.gameOver = true;
+    this.state.isRunning = false;
+    
+    this.emit(GameEvent.GAME_OVER, { finalScore: this.state.score } as EventData[GameEvent.GAME_OVER]);
+    
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+  }
+
+  public startGame(): void {
+    this.state.isRunning = true;
+    this.state.isPaused = false;
+    this.state.gameOver = false;
+    
+    this.clock.start();
+    this.animate();
+  }
+
+  public togglePause(): void {
+    this.state.isPaused = !this.state.isPaused;
+    
+    if (this.state.isPaused) {
+      this.clock.stop();
+    } else {
+      this.clock.start();
+    }
+  }
+
+  public resetGame(): void {
+    this.state = {
+      score: 0,
+      level: 1,
+      lives: this.config.lives,
+      isRunning: false,
+      isPaused: false,
+      gameOver: false
+    };
+    
+    this.ballLaunched = false;
+    
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+    
+    this.resetGameObjects();
+    
+    this.emit(GameEvent.SCORE_UPDATE, { score: this.state.score } as EventData[GameEvent.SCORE_UPDATE]);
+    this.emit(GameEvent.LIVES_UPDATE, { lives: this.state.lives } as EventData[GameEvent.LIVES_UPDATE]);
+    this.emit(GameEvent.LEVEL_UPDATE, { level: this.state.level } as EventData[GameEvent.LEVEL_UPDATE]);
+  }
+
+  private resetGameObjects(): void {
+    this.gameObjects.bricks.forEach(brick => {
+      if (brick.destroyed) {
+        brick.destroyed = false;
+        this.scene.add(brick.mesh);
+      }
+    });
+    
+    this.gameObjects.paddle.mesh.position.set(0, -this.config.height / 2 + 1, 0);
+    this.physics.resetBallPosition(this.gameObjects.ball, this.gameObjects.paddle);
+  }
+
+  private launchBall(): void {
+    this.ballLaunched = true;
+    const ball = this.gameObjects.ball;
+    const angle = (Math.random() - 0.5) * Math.PI / 4;
+    ball.velocity.set(
+      Math.sin(angle) * ball.speed,
+      Math.cos(angle) * ball.speed,
+      0
+    );
+  }
+
+  private nextLevel(): void {
+    this.ballLaunched = false;
+    this.config.ballSpeed += 1;
+    this.gameObjects.ball.speed = this.config.ballSpeed;
+    
+    this.resetGameObjects();
+  }
+
+  private animate(): void {
+    this.animationId = requestAnimationFrame(() => this.animate());
+    
+    this.gameLoop();
+    this.render();
+  }
+
+  private render(): void {
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  public getState(): GameState {
+    return { ...this.state };
+  }
+
+  public destroy(): void {
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+    }
+    
+    this.inputManager.destroy();
+    this.renderer.dispose();
+    this.removeAllListeners();
+  }
+}

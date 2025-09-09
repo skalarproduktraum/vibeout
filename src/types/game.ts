@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+
+export interface GameConfig {
+  width: number;
+  height: number;
+  depth: number;
+  paddleSpeed: number;
+  ballSpeed: number;
+  brickRows: number;
+  brickCols: number;
+  lives: number;
+}
+
+export interface GameState {
+  score: number;
+  level: number;
+  lives: number;
+  isRunning: boolean;
+  isPaused: boolean;
+  gameOver: boolean;
+}
+
+export interface Paddle {
+  mesh: THREE.Mesh;
+  speed: number;
+  boundaries: {
+    left: number;
+    right: number;
+  };
+}
+
+export interface Ball {
+  mesh: THREE.Mesh;
+  velocity: THREE.Vector3;
+  speed: number;
+  radius: number;
+  directionArrow: THREE.ArrowHelper;
+}
+
+export interface Brick {
+  mesh: THREE.Mesh;
+  position: THREE.Vector3;
+  destroyed: boolean;
+  points: number;
+  color: THREE.Color;
+}
+
+export interface GameObjects {
+  paddle: Paddle;
+  ball: Ball;
+  bricks: Brick[];
+  walls: THREE.Mesh[];
+}
+
+export interface InputState {
+  left: boolean;
+  right: boolean;
+  space: boolean;
+}
+
+export enum GameEvent {
+  SCORE_UPDATE = 'scoreUpdate',
+  LIVES_UPDATE = 'livesUpdate',
+  LEVEL_UPDATE = 'levelUpdate',
+  GAME_OVER = 'gameOver',
+  BRICK_HIT = 'brickHit',
+  BALL_LOST = 'ballLost',
+  LEVEL_COMPLETE = 'levelComplete'
+}
+
+export interface EventData {
+  [GameEvent.SCORE_UPDATE]: { score: number };
+  [GameEvent.LIVES_UPDATE]: { lives: number };
+  [GameEvent.LEVEL_UPDATE]: { level: number };
+  [GameEvent.GAME_OVER]: { finalScore: number };
+  [GameEvent.BRICK_HIT]: { points: number; position: THREE.Vector3 };
+  [GameEvent.BALL_LOST]: { livesRemaining: number };
+  [GameEvent.LEVEL_COMPLETE]: { level: number; bonus: number };
+}
