@@ -10,8 +10,9 @@ describe('GameObjectFactory', () => {
     depth: 10,
     paddleSpeed: 15,
     ballSpeed: 8,
-    brickRows: 6,
-    brickCols: 10,
+    brickRows: 4,
+    brickCols: 8,
+    brickLayers: 3,
     lives: 3
   };
 
@@ -23,6 +24,8 @@ describe('GameObjectFactory', () => {
       expect(paddle.speed).toBe(mockConfig.paddleSpeed);
       expect(paddle.boundaries.left).toBe(-mockConfig.width / 2 + 1);
       expect(paddle.boundaries.right).toBe(mockConfig.width / 2 - 1);
+      expect(paddle.boundaries.front).toBe(-mockConfig.depth / 2 + 1);
+      expect(paddle.boundaries.back).toBe(mockConfig.depth / 2 - 1);
     });
 
     it('should position paddle at bottom of game area', () => {
@@ -81,25 +84,30 @@ describe('GameObjectFactory', () => {
     it('should create correct number of bricks', () => {
       const bricks = GameObjectFactory.createBricks(mockConfig);
       
-      expect(bricks).toHaveLength(mockConfig.brickRows * mockConfig.brickCols);
+      expect(bricks).toHaveLength(mockConfig.brickRows * mockConfig.brickCols * mockConfig.brickLayers);
     });
 
-    it('should create bricks with different point values', () => {
+    it('should create bricks with different point values based on layer and row', () => {
       const bricks = GameObjectFactory.createBricks(mockConfig);
       
-      const topRowBrick = bricks[0];
-      const bottomRowBrick = bricks[(mockConfig.brickRows - 1) * mockConfig.brickCols];
+      const frontLayerBrick = bricks[0]; // Layer 0, Row 0
+      const backLayerBrick = bricks[mockConfig.brickRows * mockConfig.brickCols]; // Layer 1, Row 0
+      const topRowBrick = bricks[0]; // Layer 0, Row 0
+      const bottomRowBrick = bricks[(mockConfig.brickRows - 1) * mockConfig.brickCols]; // Layer 0, Last Row
       
+      expect(backLayerBrick.points).toBeGreaterThan(frontLayerBrick.points);
       expect(topRowBrick.points).toBeGreaterThan(bottomRowBrick.points);
     });
 
-    it('should position bricks in grid formation', () => {
+    it('should position bricks in 3D grid formation', () => {
       const bricks = GameObjectFactory.createBricks(mockConfig);
       
-      const firstBrick = bricks[0];
-      const secondBrick = bricks[1];
+      const firstBrick = bricks[0]; // Layer 0, Row 0, Col 0
+      const secondBrick = bricks[1]; // Layer 0, Row 0, Col 1
+      const nextLayerBrick = bricks[mockConfig.brickRows * mockConfig.brickCols]; // Layer 1, Row 0, Col 0
       
       expect(secondBrick.mesh.position.x).toBeGreaterThan(firstBrick.mesh.position.x);
+      expect(nextLayerBrick.mesh.position.z).toBeGreaterThan(firstBrick.mesh.position.z);
     });
 
     it('should initialize bricks as not destroyed', () => {

@@ -8,6 +8,7 @@ export interface GameConfig {
   ballSpeed: number;
   brickRows: number;
   brickCols: number;
+  brickLayers: number;
   lives: number;
 }
 
@@ -26,6 +27,8 @@ export interface Paddle {
   boundaries: {
     left: number;
     right: number;
+    front: number;
+    back: number;
   };
 }
 
@@ -55,6 +58,8 @@ export interface GameObjects {
 export interface InputState {
   left: boolean;
   right: boolean;
+  forward: boolean;
+  backward: boolean;
   space: boolean;
 }
 

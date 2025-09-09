@@ -205,6 +205,7 @@ interface GameConfig {
   ballSpeed: number;    // Ball movement speed
   brickRows: number;    // Number of brick rows
   brickCols: number;    // Number of brick columns
+  brickLayers: number;  // Number of brick layers (3D depth)
   lives: number;        // Starting lives count
 }
 ```
@@ -229,8 +230,10 @@ interface Paddle {
   mesh: THREE.Mesh;     // 3D mesh object
   speed: number;        // Movement speed
   boundaries: {         // Movement boundaries
-    left: number;
-    right: number;
+    left: number;       // X-axis left boundary
+    right: number;      // X-axis right boundary
+    front: number;      // Z-axis front boundary
+    back: number;       // Z-axis back boundary
   };
 }
 ```

@@ -5,6 +5,8 @@ export class InputManager extends EventEmitter {
   private inputState: InputState = {
     left: false,
     right: false,
+    forward: false,
+    backward: false,
     space: false
   };
 
@@ -37,6 +39,16 @@ export class InputManager extends EventEmitter {
         this.inputState.right = true;
         event.preventDefault();
         break;
+      case 'ArrowUp':
+      case 'KeyW':
+        this.inputState.forward = true;
+        event.preventDefault();
+        break;
+      case 'ArrowDown':
+      case 'KeyS':
+        this.inputState.backward = true;
+        event.preventDefault();
+        break;
       case 'Space':
         this.inputState.space = true;
         this.emit('spacePressed');
@@ -65,6 +77,14 @@ export class InputManager extends EventEmitter {
       case 'KeyD':
         this.inputState.right = false;
         break;
+      case 'ArrowUp':
+      case 'KeyW':
+        this.inputState.forward = false;
+        break;
+      case 'ArrowDown':
+      case 'KeyS':
+        this.inputState.backward = false;
+        break;
       case 'Space':
         this.inputState.space = false;
         break;
@@ -74,6 +94,8 @@ export class InputManager extends EventEmitter {
   private handleWindowBlur(): void {
     this.inputState.left = false;
     this.inputState.right = false;
+    this.inputState.forward = false;
+    this.inputState.backward = false;
     this.inputState.space = false;
     this.keysPressed.clear();
     this.emit('windowBlur');

@@ -27,8 +27,9 @@ export class GameEngine extends EventEmitter {
       depth: 10,
       paddleSpeed: 15,
       ballSpeed: 8,
-      brickRows: 6,
-      brickCols: 10,
+      brickRows: 4,
+      brickCols: 8,
+      brickLayers: 3,
       lives: 3
     };
 
@@ -64,7 +65,7 @@ export class GameEngine extends EventEmitter {
       0.1,
       1000
     );
-    this.camera.position.set(0, 0, 12);
+    this.camera.position.set(0, 8, 15);
     this.camera.lookAt(0, 0, 0);
     
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -163,6 +164,7 @@ export class GameEngine extends EventEmitter {
     const inputState = this.inputManager.getInputState();
     const paddle = this.gameObjects.paddle;
     
+    // X-axis movement (left/right)
     if (inputState.left && paddle.mesh.position.x > paddle.boundaries.left) {
       paddle.mesh.position.x -= paddle.speed * deltaTime;
     }
@@ -170,13 +172,28 @@ export class GameEngine extends EventEmitter {
       paddle.mesh.position.x += paddle.speed * deltaTime;
     }
     
+    // Z-axis movement (forward/backward)
+    if (inputState.forward && paddle.mesh.position.z > paddle.boundaries.front) {
+      paddle.mesh.position.z -= paddle.speed * deltaTime;
+    }
+    if (inputState.backward && paddle.mesh.position.z < paddle.boundaries.back) {
+      paddle.mesh.position.z += paddle.speed * deltaTime;
+    }
+    
+    // Clamp paddle position within boundaries
     paddle.mesh.position.x = Math.max(
       paddle.boundaries.left,
       Math.min(paddle.boundaries.right, paddle.mesh.position.x)
     );
+    
+    paddle.mesh.position.z = Math.max(
+      paddle.boundaries.front,
+      Math.min(paddle.boundaries.back, paddle.mesh.position.z)
+    );
 
     if (!this.ballLaunched) {
       this.gameObjects.ball.mesh.position.x = paddle.mesh.position.x;
+      this.gameObjects.ball.mesh.position.z = paddle.mesh.position.z;
       this.updateBallArrow();
     }
   }

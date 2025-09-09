@@ -6,7 +6,9 @@ A modern 3D breakout game built with Three.js, TypeScript, and Vite. Features st
 
 ## Features
 
-- 🎮 Immersive 3D gameplay with realistic physics
+- 🎮 Fully immersive 3D gameplay with realistic physics
+- 🧊 3D brick arrangements in multiple layers for enhanced challenge
+- 🕹️ 2D paddle movement (X and Z axes) for full spatial control
 - 🏹 Directional arrow showing ball flight path for better visualization
 - 🎯 Progressive difficulty with multiple levels
 - ⚡ Fast development with Vite and hot reload
@@ -45,7 +47,8 @@ npm run dev
 
 ## Game Controls
 
-- **A / D** or **Arrow Keys**: Move paddle left/right
+- **A / D** or **Left/Right Arrow Keys**: Move paddle left/right
+- **W / S** or **Up/Down Arrow Keys**: Move paddle forward/backward
 - **Space**: Start game / Launch ball
 - **P**: Pause/Resume game
 - **R**: Reset game

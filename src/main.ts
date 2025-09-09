@@ -50,7 +50,8 @@ class BreakoutGame {
     `;
     instructions.innerHTML = `
       <strong>Controls:</strong><br>
-      A/D or Arrow Keys: Move paddle<br>
+      A/D or Left/Right Arrow Keys: Move paddle left/right<br>
+      W/S or Up/Down Arrow Keys: Move paddle forward/backward<br>
       Space: Start game / Launch ball<br>
       P: Pause<br>
       R: Reset

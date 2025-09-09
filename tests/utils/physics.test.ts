@@ -16,8 +16,9 @@ describe('PhysicsEngine', () => {
       depth: 10,
       paddleSpeed: 15,
       ballSpeed: 8,
-      brickRows: 6,
-      brickCols: 10,
+      brickRows: 4,
+      brickCols: 8,
+      brickLayers: 3,
       lives: 3
     };
   });

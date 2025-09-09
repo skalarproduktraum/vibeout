@@ -53,6 +53,38 @@ describe('InputManager', () => {
       const state = inputManager.getInputState();
       expect(state.right).toBe(true);
     });
+
+    it('should detect W key as forward movement', () => {
+      const event = createMockKeyboardEvent('keydown', 'KeyW');
+      window.dispatchEvent(event);
+      
+      const state = inputManager.getInputState();
+      expect(state.forward).toBe(true);
+    });
+
+    it('should detect S key as backward movement', () => {
+      const event = createMockKeyboardEvent('keydown', 'KeyS');
+      window.dispatchEvent(event);
+      
+      const state = inputManager.getInputState();
+      expect(state.backward).toBe(true);
+    });
+
+    it('should detect up arrow key as forward movement', () => {
+      const event = createMockKeyboardEvent('keydown', 'ArrowUp');
+      window.dispatchEvent(event);
+      
+      const state = inputManager.getInputState();
+      expect(state.forward).toBe(true);
+    });
+
+    it('should detect down arrow key as backward movement', () => {
+      const event = createMockKeyboardEvent('keydown', 'ArrowDown');
+      window.dispatchEvent(event);
+      
+      const state = inputManager.getInputState();
+      expect(state.backward).toBe(true);
+    });
   });
 
   describe('key release', () => {
@@ -87,6 +119,28 @@ describe('InputManager', () => {
       
       window.dispatchEvent(upEvent);
       expect(inputManager.getInputState().space).toBe(false);
+    });
+
+    it('should reset forward state on key up', () => {
+      const downEvent = createMockKeyboardEvent('keydown', 'KeyW');
+      const upEvent = createMockKeyboardEvent('keyup', 'KeyW');
+      
+      window.dispatchEvent(downEvent);
+      expect(inputManager.getInputState().forward).toBe(true);
+      
+      window.dispatchEvent(upEvent);
+      expect(inputManager.getInputState().forward).toBe(false);
+    });
+
+    it('should reset backward state on key up', () => {
+      const downEvent = createMockKeyboardEvent('keydown', 'KeyS');
+      const upEvent = createMockKeyboardEvent('keyup', 'KeyS');
+      
+      window.dispatchEvent(downEvent);
+      expect(inputManager.getInputState().backward).toBe(true);
+      
+      window.dispatchEvent(upEvent);
+      expect(inputManager.getInputState().backward).toBe(false);
     });
   });
 
@@ -151,10 +205,14 @@ describe('InputManager', () => {
     it('should reset all input states on window blur', () => {
       const leftEvent = createMockKeyboardEvent('keydown', 'ArrowLeft');
       const rightEvent = createMockKeyboardEvent('keydown', 'ArrowRight');
+      const forwardEvent = createMockKeyboardEvent('keydown', 'KeyW');
+      const backwardEvent = createMockKeyboardEvent('keydown', 'KeyS');
       const spaceEvent = createMockKeyboardEvent('keydown', 'Space');
       
       window.dispatchEvent(leftEvent);
       window.dispatchEvent(rightEvent);
+      window.dispatchEvent(forwardEvent);
+      window.dispatchEvent(backwardEvent);
       window.dispatchEvent(spaceEvent);
       
       const blurEvent = new Event('blur');
@@ -163,6 +221,8 @@ describe('InputManager', () => {
       const state = inputManager.getInputState();
       expect(state.left).toBe(false);
       expect(state.right).toBe(false);
+      expect(state.forward).toBe(false);
+      expect(state.backward).toBe(false);
       expect(state.space).toBe(false);
     });
   });
