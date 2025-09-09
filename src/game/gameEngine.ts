@@ -31,7 +31,7 @@ export class GameEngine extends EventEmitter {
       brickRows: 4,
       brickCols: 8,
       brickLayers: 3,
-      lives: 3
+      lives: 10
     };
 
     this.state = {

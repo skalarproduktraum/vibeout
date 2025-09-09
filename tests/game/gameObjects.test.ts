@@ -13,7 +13,7 @@ describe('GameObjectFactory', () => {
     brickRows: 4,
     brickCols: 8,
     brickLayers: 3,
-    lives: 3
+    lives: 10
   };
 
   describe('createPaddle', () => {

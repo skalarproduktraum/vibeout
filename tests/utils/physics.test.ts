@@ -19,7 +19,7 @@ describe('PhysicsEngine', () => {
       brickRows: 4,
       brickCols: 8,
       brickLayers: 3,
-      lives: 3
+      lives: 10
     };
   });
 
