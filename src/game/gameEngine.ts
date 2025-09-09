@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { GameConfig, GameState, GameObjects, GameEvent, EventData } from '../types/game';
+import { GameConfig, GameState, GameObjects, GameEvent, EventData, BrickType } from '../types/game';
 import { GameObjectFactory } from './gameObjects';
 import { PhysicsEngine } from '../utils/physics';
 import { InputManager } from './inputManager';
 import { EventEmitter } from '../utils/eventEmitter';
+import { LevelManager } from './levelManager';
 
 export class GameEngine extends EventEmitter {
   private scene!: THREE.Scene;
@@ -39,7 +40,8 @@ export class GameEngine extends EventEmitter {
       lives: this.config.lives,
       isRunning: false,
       isPaused: false,
-      gameOver: false
+      gameOver: false,
+      currentLevelId: 1
     };
 
     this.setupScene(container);
@@ -102,8 +104,13 @@ export class GameEngine extends EventEmitter {
   private setupGameObjects(): void {
     const paddle = GameObjectFactory.createPaddle(this.config);
     const ball = GameObjectFactory.createBall(this.config);
-    const bricks = GameObjectFactory.createBricks(this.config);
     const walls = GameObjectFactory.createWalls(this.config);
+    
+    // Load level-specific bricks
+    const currentLevel = LevelManager.getLevel(this.state.currentLevelId);
+    const bricks = currentLevel 
+      ? GameObjectFactory.createBricksFromLevel(this.config, currentLevel)
+      : GameObjectFactory.createBricks(this.config);
 
     this.gameObjects = { paddle, ball, bricks, walls };
 
@@ -234,7 +241,8 @@ export class GameEngine extends EventEmitter {
     }
     
     this.gameObjects.bricks.forEach((brick, index) => {
-      if (this.physics.checkBallBrickCollision(ball, brick)) {
+      const collision = this.physics.checkBallBrickCollision(ball, brick);
+      if (collision.hit && collision.destroy) {
         this.destroyBrick(index);
       }
     });
@@ -245,9 +253,12 @@ export class GameEngine extends EventEmitter {
   }
 
   private checkGameConditions(): void {
-    const remainingBricks = this.gameObjects.bricks.filter(brick => !brick.destroyed);
+    // Only count normal (destructible) bricks for completion
+    const remainingDestructibleBricks = this.gameObjects.bricks.filter(
+      brick => !brick.destroyed && brick.type === BrickType.NORMAL
+    );
     
-    if (remainingBricks.length === 0) {
+    if (remainingDestructibleBricks.length === 0) {
       this.levelComplete();
     }
   }
@@ -328,7 +339,8 @@ export class GameEngine extends EventEmitter {
       lives: this.config.lives,
       isRunning: false,
       isPaused: false,
-      gameOver: false
+      gameOver: false,
+      currentLevelId: this.state.currentLevelId // Keep current selected level
     };
     
     this.ballLaunched = false;
@@ -346,15 +358,48 @@ export class GameEngine extends EventEmitter {
   }
 
   private resetGameObjects(): void {
+    // Clear existing bricks from scene
     this.gameObjects.bricks.forEach(brick => {
-      if (brick.destroyed) {
-        brick.destroyed = false;
-        this.scene.add(brick.mesh);
-      }
+      this.scene.remove(brick.mesh);
     });
+    
+    // Create new bricks for current level
+    const currentLevel = LevelManager.getLevel(this.state.currentLevelId);
+    const newBricks = currentLevel 
+      ? GameObjectFactory.createBricksFromLevel(this.config, currentLevel)
+      : GameObjectFactory.createBricks(this.config);
+    
+    // Add new bricks to scene
+    newBricks.forEach(brick => this.scene.add(brick.mesh));
+    this.gameObjects.bricks = newBricks;
     
     this.gameObjects.paddle.mesh.position.set(0, -this.config.height / 2 + 1, 0);
     this.physics.resetBallPosition(this.gameObjects.ball, this.gameObjects.paddle);
+  }
+
+  public changeLevel(levelId: number): void {
+    const level = LevelManager.getLevel(levelId);
+    if (!level) return;
+    
+    this.state.currentLevelId = levelId;
+    this.resetGameObjects();
+    
+    // Reset game state but keep current level
+    this.state.score = 0;
+    this.state.lives = this.config.lives;
+    this.state.isRunning = false;
+    this.state.isPaused = false;
+    this.state.gameOver = false;
+    this.ballLaunched = false;
+    
+    // Emit UI updates
+    this.emit(GameEvent.SCORE_UPDATE, { score: this.state.score } as EventData[GameEvent.SCORE_UPDATE]);
+    this.emit(GameEvent.LIVES_UPDATE, { lives: this.state.lives } as EventData[GameEvent.LIVES_UPDATE]);
+    
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
   }
 
   private launchBall(): void {

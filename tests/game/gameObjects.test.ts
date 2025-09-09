@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { GameObjectFactory } from '../../src/game/gameObjects';
-import { GameConfig } from '../../src/types/game';
+import { GameConfig, BrickType } from '../../src/types/game';
 
 describe('GameObjectFactory', () => {
   const mockConfig: GameConfig = {
@@ -110,11 +110,12 @@ describe('GameObjectFactory', () => {
       expect(nextLayerBrick.mesh.position.z).toBeGreaterThan(firstBrick.mesh.position.z);
     });
 
-    it('should initialize bricks as not destroyed', () => {
+    it('should initialize bricks as not destroyed with normal type', () => {
       const bricks = GameObjectFactory.createBricks(mockConfig);
       
       bricks.forEach(brick => {
         expect(brick.destroyed).toBe(false);
+        expect(brick.type).toBe(BrickType.NORMAL);
       });
     });
 
@@ -125,6 +126,31 @@ describe('GameObjectFactory', () => {
       const secondRowBrick = bricks[mockConfig.brickCols];
       
       expect(firstRowBrick.color.equals(secondRowBrick.color)).toBe(false);
+    });
+
+    it('should create bricks from level configuration with indestructible blocks', () => {
+      const mockLevel = {
+        id: 1,
+        name: "Test Level",
+        description: "Test",
+        difficulty: 1,
+        brickLayout: [
+          [
+            [
+              { type: BrickType.NORMAL, points: 10, colorIndex: 0 },
+              { type: BrickType.INDESTRUCTIBLE, points: 0, colorIndex: 7 }
+            ]
+          ]
+        ]
+      };
+      
+      const bricks = GameObjectFactory.createBricksFromLevel(mockConfig, mockLevel);
+      
+      expect(bricks).toHaveLength(2);
+      expect(bricks[0].type).toBe(BrickType.NORMAL);
+      expect(bricks[0].points).toBe(10);
+      expect(bricks[1].type).toBe(BrickType.INDESTRUCTIBLE);
+      expect(bricks[1].points).toBe(0);
     });
   });
 

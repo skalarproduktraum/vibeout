@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { PhysicsEngine } from '../../src/utils/physics';
-import { Ball, Paddle, Brick } from '../../src/types/game';
+import { Ball, Paddle, Brick, BrickType } from '../../src/types/game';
 import { GameObjectFactory } from '../../src/game/gameObjects';
 
 describe('PhysicsEngine', () => {
@@ -70,7 +70,8 @@ describe('PhysicsEngine', () => {
       ball.mesh.position.copy(brick.mesh.position);
       
       const collision = physics.checkBallBrickCollision(ball, brick);
-      expect(collision).toBe(true);
+      expect(collision.hit).toBe(true);
+      expect(collision.destroy).toBe(true);
     });
 
     it('should not detect collision with destroyed brick', () => {
@@ -82,7 +83,8 @@ describe('PhysicsEngine', () => {
       ball.mesh.position.copy(brick.mesh.position);
       
       const collision = physics.checkBallBrickCollision(ball, brick);
-      expect(collision).toBe(false);
+      expect(collision.hit).toBe(false);
+      expect(collision.destroy).toBe(false);
     });
 
     it('should reverse ball velocity on collision', () => {
@@ -93,8 +95,27 @@ describe('PhysicsEngine', () => {
       ball.mesh.position.copy(brick.mesh.position);
       const initialVelocity = ball.velocity.clone();
       
-      physics.checkBallBrickCollision(ball, brick);
+      const collision = physics.checkBallBrickCollision(ball, brick);
       
+      expect(collision.hit).toBe(true);
+      expect(ball.velocity.x === -initialVelocity.x || ball.velocity.y === -initialVelocity.y).toBe(true);
+    });
+
+    it('should bounce off indestructible blocks without destroying them', () => {
+      const bricks = GameObjectFactory.createBricks(mockConfig);
+      const ball = GameObjectFactory.createBall(mockConfig);
+      const brick = bricks[0];
+      
+      // Make brick indestructible
+      brick.type = BrickType.INDESTRUCTIBLE;
+      
+      ball.mesh.position.copy(brick.mesh.position);
+      const initialVelocity = ball.velocity.clone();
+      
+      const collision = physics.checkBallBrickCollision(ball, brick);
+      
+      expect(collision.hit).toBe(true);
+      expect(collision.destroy).toBe(false); // Should not destroy indestructible blocks
       expect(ball.velocity.x === -initialVelocity.x || ball.velocity.y === -initialVelocity.y).toBe(true);
     });
   });

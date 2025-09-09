@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Ball, Paddle, Brick } from '../types/game';
+import { Ball, Paddle, Brick, BrickType } from '../types/game';
 
 export class PhysicsEngine {
 
@@ -22,8 +22,8 @@ export class PhysicsEngine {
     return false;
   }
 
-  checkBallBrickCollision(ball: Ball, brick: Brick): boolean {
-    if (brick.destroyed) return false;
+  checkBallBrickCollision(ball: Ball, brick: Brick): { hit: boolean; destroy: boolean } {
+    if (brick.destroyed) return { hit: false, destroy: false };
     
     const ballBox = new THREE.Box3().setFromObject(ball.mesh);
     const brickBox = new THREE.Box3().setFromObject(brick.mesh);
@@ -41,9 +41,11 @@ export class PhysicsEngine {
         ball.velocity.y = -ball.velocity.y;
       }
       
-      return true;
+      // Indestructible blocks don't get destroyed but still bounce the ball
+      const shouldDestroy = brick.type === BrickType.NORMAL;
+      return { hit: true, destroy: shouldDestroy };
     }
-    return false;
+    return { hit: false, destroy: false };
   }
 
   checkBallWallCollision(ball: Ball, gameWidth: number, gameHeight: number, gameDepth: number): void {

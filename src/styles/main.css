@@ -40,6 +40,32 @@ body {
   font-weight: bold;
 }
 
+#level-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#level-selector label {
+  font-size: 14px;
+  color: #ccc;
+}
+
+#level-select {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #333;
+  font-size: 14px;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+#level-select:focus {
+  outline: 2px solid #4CAF50;
+}
+
 #controls {
   display: flex;
   gap: 10px;

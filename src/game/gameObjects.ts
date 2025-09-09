@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Paddle, Ball, Brick, GameConfig } from '../types/game';
+import { Paddle, Ball, Brick, GameConfig, BrickType, LevelConfig } from '../types/game';
 
 export class GameObjectFactory {
   static createPaddle(config: GameConfig): Paddle {
@@ -67,7 +67,7 @@ export class GameObjectFactory {
       new THREE.Color(0x0088ff), // Blue
       new THREE.Color(0x8800ff), // Purple
       new THREE.Color(0xff00ff), // Magenta
-      new THREE.Color(0x00ffff), // Cyan
+      new THREE.Color(0x888888), // Gray (for indestructible)
     ];
 
     for (let layer = 0; layer < config.brickLayers; layer++) {
@@ -76,7 +76,7 @@ export class GameObjectFactory {
           const geometry = new THREE.BoxGeometry(brickWidth - 0.1, brickHeight, brickDepth - 0.1);
           
           // Use different colors for different layers and rows
-          const colorIndex = (layer * config.brickRows + row) % colors.length;
+          const colorIndex = (layer * config.brickRows + row) % (colors.length - 1); // Exclude gray
           const material = new THREE.MeshPhongMaterial({ 
             color: colors[colorIndex],
             shininess: 50 
@@ -99,7 +99,70 @@ export class GameObjectFactory {
             position: new THREE.Vector3(x, y, z),
             destroyed: false,
             points,
-            color: colors[colorIndex].clone()
+            color: colors[colorIndex].clone(),
+            type: BrickType.NORMAL
+          });
+        }
+      }
+    }
+    
+    return bricks;
+  }
+
+  static createBricksFromLevel(config: GameConfig, levelConfig: LevelConfig): Brick[] {
+    const bricks: Brick[] = [];
+    const brickWidth = (config.width - 2) / config.brickCols;
+    const brickHeight = 0.5;
+    const brickDepth = (config.depth - 2) / levelConfig.brickLayout.length;
+    
+    const colors = [
+      new THREE.Color(0xff0000), // Red
+      new THREE.Color(0xff8800), // Orange
+      new THREE.Color(0xffff00), // Yellow
+      new THREE.Color(0x00ff00), // Green
+      new THREE.Color(0x0088ff), // Blue
+      new THREE.Color(0x8800ff), // Purple
+      new THREE.Color(0xff00ff), // Magenta
+      new THREE.Color(0x444444), // Dark gray (for indestructible)
+    ];
+
+    for (let layer = 0; layer < levelConfig.brickLayout.length; layer++) {
+      const layerLayout = levelConfig.brickLayout[layer];
+      for (let row = 0; row < layerLayout.length; row++) {
+        const rowLayout = layerLayout[row];
+        for (let col = 0; col < rowLayout.length; col++) {
+          const brickConfig = rowLayout[col];
+          
+          const geometry = new THREE.BoxGeometry(brickWidth - 0.1, brickHeight, brickDepth - 0.1);
+          
+          // Different material for indestructible blocks
+          const material = brickConfig.type === BrickType.INDESTRUCTIBLE 
+            ? new THREE.MeshPhongMaterial({ 
+                color: colors[brickConfig.colorIndex],
+                shininess: 100
+              })
+            : new THREE.MeshPhongMaterial({ 
+                color: colors[brickConfig.colorIndex],
+                shininess: 50 
+              });
+          
+          const mesh = new THREE.Mesh(geometry, material);
+          
+          const x = -config.width / 2 + brickWidth / 2 + col * brickWidth + 1;
+          const y = config.height / 2 - 2 - row * (brickHeight + 0.2);
+          const z = -config.depth / 2 + brickDepth / 2 + layer * brickDepth + 1;
+          
+          mesh.position.set(x, y, z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          
+          bricks.push({
+            mesh,
+            position: new THREE.Vector3(x, y, z),
+            destroyed: false,
+            points: brickConfig.points,
+            color: colors[brickConfig.colorIndex].clone(),
+            type: brickConfig.type
           });
         }
       }

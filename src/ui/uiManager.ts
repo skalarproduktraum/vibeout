@@ -7,6 +7,7 @@ export class UIManager {
     scoreValue: HTMLElement;
     livesValue: HTMLElement;
     levelValue: HTMLElement;
+    levelSelect: HTMLSelectElement;
     startBtn: HTMLButtonElement;
     pauseBtn: HTMLButtonElement;
     resetBtn: HTMLButtonElement;
@@ -27,6 +28,7 @@ export class UIManager {
       scoreValue: document.getElementById('score-value')!,
       livesValue: document.getElementById('lives-value')!,
       levelValue: document.getElementById('level-value')!,
+      levelSelect: document.getElementById('level-select') as HTMLSelectElement,
       startBtn: document.getElementById('start-btn') as HTMLButtonElement,
       pauseBtn: document.getElementById('pause-btn') as HTMLButtonElement,
       resetBtn: document.getElementById('reset-btn') as HTMLButtonElement,
@@ -54,6 +56,12 @@ export class UIManager {
     this.elements.restartBtn.addEventListener('click', () => {
       this.gameEngine.resetGame();
       this.hideGameOverModal();
+      this.updateUIForReset();
+    });
+
+    this.elements.levelSelect.addEventListener('change', () => {
+      const selectedLevel = parseInt(this.elements.levelSelect.value);
+      this.gameEngine.changeLevel(selectedLevel);
       this.updateUIForReset();
     });
   }

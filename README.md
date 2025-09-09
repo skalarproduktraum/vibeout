@@ -10,7 +10,9 @@ A modern 3D breakout game built with Three.js, TypeScript, and Vite. Features st
 - 🧊 3D brick arrangements in multiple layers for enhanced challenge
 - 🕹️ 2D paddle movement (X and Z axes) for full spatial control
 - 🏹 Directional arrow showing ball flight path for better visualization
-- 🎯 Progressive difficulty with multiple levels
+- 🎯 Multiple selectable levels with unique block distributions
+- 🛡️ Indestructible blocks that provide strategic challenges
+- 📈 Progressive difficulty with multiple levels
 - ⚡ Fast development with Vite and hot reload
 - 🧪 Comprehensive test coverage with Vitest
 - 📱 Responsive design for different screen sizes
@@ -52,6 +54,7 @@ npm run dev
 - **Space**: Start game / Launch ball
 - **P**: Pause/Resume game
 - **R**: Reset game
+- **Level Selector**: Choose from 5 different levels with unique challenges
 
 ## Scripts
 
@@ -77,7 +80,8 @@ src/
 ├── game/               # Core game logic
 │   ├── gameEngine.ts   # Main game engine
 │   ├── gameObjects.ts  # Factory for game objects
-│   └── inputManager.ts # Input handling
+│   ├── inputManager.ts # Input handling
+│   └── levelManager.ts # Level configuration and management
 ├── styles/             # CSS styles
 ├── types/              # TypeScript type definitions
 ├── ui/                 # UI management
@@ -117,11 +121,20 @@ Controls the user interface:
 - Game state visualization
 - Modal dialogs
 - Animations
+- Level selection interface
+
+#### LevelManager
+Manages game levels and configurations:
+- Predefined level layouts
+- Brick type configurations
+- Level progression system
+- Indestructible block patterns
 
 ## Game Mechanics
 
 ### Scoring System
-- Different brick rows award different points
+- Different brick rows award different points based on position
+- Layer depth bonuses for 3D arrangements
 - Level completion bonuses
 - Progressive difficulty increases
 
@@ -129,11 +142,23 @@ Controls the user interface:
 - Realistic ball physics with velocity-based movement
 - Collision detection using Three.js bounding boxes
 - Dynamic paddle response affecting ball trajectory
+- Indestructible blocks reflect ball without destruction
+- Ball direction visualization with arrow indicator
 
-### Levels
-- Progressively increasing ball speed
-- More complex brick layouts
-- Bonus points for level completion
+### Level System
+- **5 Unique Levels**: Each with distinct block patterns and challenges
+- **Level Selection**: Choose any level from the UI dropdown
+- **Block Types**: Normal (destructible) and indestructible blocks
+- **Strategic Gameplay**: Indestructible blocks create maze-like patterns
+- **Level Progression**: Increasing complexity and unique layouts
+- **Completion Logic**: Only destructible blocks count toward level completion
+
+#### Available Levels:
+1. **Getting Started** - Simple layout for learning controls
+2. **The Wall** - Indestructible barriers to navigate around  
+3. **Maze Runner** - Complex maze patterns requiring precision
+4. **Fortress** - Indestructible fortress walls protecting inner blocks
+5. **The Gauntlet** - Ultimate challenge with strategic block placement
 
 ## Development
 
@@ -143,6 +168,8 @@ Controls the user interface:
 2. **Physics**: Add collision detection in `src/utils/physics.ts`
 3. **UI Elements**: Extend `UIManager` in `src/ui/uiManager.ts`
 4. **Game Events**: Define new events in `src/types/game.ts`
+5. **New Levels**: Add configurations in `src/game/levelManager.ts`
+6. **Block Types**: Extend `BrickType` enum in `src/types/game.ts`
 
 ### Testing
 

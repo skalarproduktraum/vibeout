@@ -12,6 +12,20 @@ export interface GameConfig {
   lives: number;
 }
 
+export interface LevelConfig {
+  id: number;
+  name: string;
+  description: string;
+  brickLayout: BrickLayout[][][]; // 3D array: [layer][row][col]
+  difficulty: number;
+}
+
+export interface BrickLayout {
+  type: BrickType;
+  points: number;
+  colorIndex: number;
+}
+
 export interface GameState {
   score: number;
   level: number;
@@ -19,6 +33,7 @@ export interface GameState {
   isRunning: boolean;
   isPaused: boolean;
   gameOver: boolean;
+  currentLevelId: number;
 }
 
 export interface Paddle {
@@ -40,12 +55,18 @@ export interface Ball {
   directionArrow: THREE.ArrowHelper;
 }
 
+export enum BrickType {
+  NORMAL = 'normal',
+  INDESTRUCTIBLE = 'indestructible'
+}
+
 export interface Brick {
   mesh: THREE.Mesh;
   position: THREE.Vector3;
   destroyed: boolean;
   points: number;
   color: THREE.Color;
+  type: BrickType;
 }
 
 export interface GameObjects {
