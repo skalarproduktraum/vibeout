@@ -76,7 +76,7 @@ describe('GameObjectFactory', () => {
       const ball = GameObjectFactory.createBall(mockConfig);
       
       expect(ball.directionArrow).toBeInstanceOf(THREE.ArrowHelper);
-      expect(ball.directionArrow.line.material.color.getHex()).toBe(0xffff00);
+      expect(ball.directionArrow.line.material.color.getHex()).toBe(0xff00ff);
     });
   });
 
@@ -185,7 +185,7 @@ describe('GameObjectFactory', () => {
       walls.forEach(wall => {
         const material = wall.material as THREE.MeshPhongMaterial;
         expect(material.transparent).toBe(true);
-        expect(material.opacity).toBe(0.3);
+        expect(material.opacity).toBe(0.2);
       });
     });
   });

@@ -21,6 +21,9 @@ export class GameEngine extends EventEmitter {
   private cameraRadius = 18;
   private cameraAngle = 0;
   private cameraHeight = 8;
+  private ballTrail: THREE.Points[] = [];
+  private trailPositions: THREE.Vector3[] = [];
+  private maxTrailLength = 20;
 
   constructor(container: HTMLElement) {
     super();
@@ -63,7 +66,8 @@ export class GameEngine extends EventEmitter {
 
   private setupScene(container: HTMLElement): void {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x001122);
+    this.scene.background = new THREE.Color(0x0a0a0a);
+    this.scene.fog = new THREE.Fog(0x0a0a0a, 10, 50);
     
     this.camera = new THREE.PerspectiveCamera(
       75,
@@ -77,31 +81,48 @@ export class GameEngine extends EventEmitter {
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.setClearColor(0x001122);
+    this.renderer.setClearColor(0x0a0a0a);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
     
     container.appendChild(this.renderer.domElement);
+    
+    // Add cyberpunk grid floor
+    this.addCyberpunkGrid();
   }
 
   private setupLighting(): void {
-    const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+    const ambientLight = new THREE.AmbientLight(0x220055, 0.3);
     this.scene.add(ambientLight);
     
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(10, 10, 5);
-    directionalLight.castShadow = true;
-    directionalLight.shadow.mapSize.width = 2048;
-    directionalLight.shadow.mapSize.height = 2048;
-    directionalLight.shadow.camera.near = 0.5;
-    directionalLight.shadow.camera.far = 50;
-    directionalLight.shadow.camera.left = -15;
-    directionalLight.shadow.camera.right = 15;
-    directionalLight.shadow.camera.top = 15;
-    directionalLight.shadow.camera.bottom = -15;
-    this.scene.add(directionalLight);
+    // Neon cyan key light
+    const keyLight = new THREE.DirectionalLight(0x00ffff, 1.5);
+    keyLight.position.set(10, 10, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 50;
+    keyLight.shadow.camera.left = -15;
+    keyLight.shadow.camera.right = 15;
+    keyLight.shadow.camera.top = 15;
+    keyLight.shadow.camera.bottom = -15;
+    this.scene.add(keyLight);
     
-    const pointLight = new THREE.PointLight(0xffffff, 0.5, 30);
-    pointLight.position.set(0, 5, 8);
-    this.scene.add(pointLight);
+    // Neon pink fill light
+    const fillLight = new THREE.PointLight(0xff00ff, 0.8, 40);
+    fillLight.position.set(-8, 8, -8);
+    this.scene.add(fillLight);
+    
+    // Electric blue rim light
+    const rimLight = new THREE.PointLight(0x0080ff, 1.0, 35);
+    rimLight.position.set(0, 15, -10);
+    this.scene.add(rimLight);
+    
+    // Neon green accent light
+    const accentLight = new THREE.PointLight(0x00ff80, 0.6, 25);
+    accentLight.position.set(8, 3, 8);
+    this.scene.add(accentLight);
   }
 
   private setupGameObjects(): void {
@@ -218,6 +239,7 @@ export class GameEngine extends EventEmitter {
     this.physics.applyBallPhysics(ball, deltaTime);
     this.physics.checkBallWallCollision(ball, this.config.width, this.config.height, this.config.depth);
     this.updateBallArrow();
+    this.updateBallTrail();
   }
 
   private updateBallArrow(): void {
@@ -468,10 +490,167 @@ export class GameEngine extends EventEmitter {
     return { ...this.state };
   }
 
+  private addCyberpunkGrid(): void {
+    // Create neon grid floor
+    const gridSize = 40;
+    const divisions = 40;
+    const gridHelper = new THREE.GridHelper(gridSize, divisions, 0x00ffff, 0x0080ff);
+    gridHelper.position.y = -this.config.height / 2 - 2;
+    gridHelper.material.opacity = 0.4;
+    gridHelper.material.transparent = true;
+    this.scene.add(gridHelper);
+    
+    // Add glowing grid lines with shader material
+    const gridGeometry = new THREE.PlaneGeometry(gridSize, gridSize, divisions, divisions);
+    const gridMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        time: { value: 0 },
+        color1: { value: new THREE.Color(0x00ffff) },
+        color2: { value: new THREE.Color(0xff00ff) }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float time;
+        uniform vec3 color1;
+        uniform vec3 color2;
+        varying vec2 vUv;
+        
+        void main() {
+          float grid = 0.02;
+          vec2 coord = vUv * 40.0;
+          vec2 gridCoord = abs(fract(coord) - 0.5);
+          float line = smoothstep(0.0, grid, min(gridCoord.x, gridCoord.y));
+          
+          vec3 color = mix(color1, color2, sin(time + vUv.x * 10.0) * 0.5 + 0.5);
+          float glow = 1.0 - line;
+          
+          gl_FragColor = vec4(color * glow * 0.3, glow * 0.3);
+        }
+      `,
+      transparent: true,
+      side: THREE.DoubleSide
+    });
+    
+    const gridPlane = new THREE.Mesh(gridGeometry, gridMaterial);
+    gridPlane.rotation.x = -Math.PI / 2;
+    gridPlane.position.y = -this.config.height / 2 - 1.9;
+    this.scene.add(gridPlane);
+  }
+
+  private initBallTrail(): void {
+    // Clear existing trail
+    this.ballTrail.forEach(trail => this.scene.remove(trail));
+    this.ballTrail = [];
+    this.trailPositions = [];
+  }
+
+  private updateBallTrail(): void {
+    if (!this.ballLaunched) {
+      this.initBallTrail();
+      return;
+    }
+
+    const ball = this.gameObjects.ball;
+    const currentPos = ball.mesh.position.clone();
+    
+    // Add current position to trail
+    this.trailPositions.unshift(currentPos);
+    
+    // Limit trail length
+    if (this.trailPositions.length > this.maxTrailLength) {
+      this.trailPositions.pop();
+    }
+
+    // Clear previous trail meshes
+    this.ballTrail.forEach(trail => this.scene.remove(trail));
+    this.ballTrail = [];
+
+    if (this.trailPositions.length < 2) return;
+
+    // Create trail points
+    const positions = new Float32Array(this.trailPositions.length * 3);
+    const colors = new Float32Array(this.trailPositions.length * 3);
+    const sizes = new Float32Array(this.trailPositions.length);
+
+    for (let i = 0; i < this.trailPositions.length; i++) {
+      const pos = this.trailPositions[i];
+      positions[i * 3] = pos.x;
+      positions[i * 3 + 1] = pos.y;
+      positions[i * 3 + 2] = pos.z;
+
+      // Fade trail from bright cyan to transparent
+      const alpha = 1.0 - (i / this.trailPositions.length);
+      colors[i * 3] = 0.0;     // R
+      colors[i * 3 + 1] = 1.0; // G (cyan)
+      colors[i * 3 + 2] = 1.0; // B (cyan)
+      
+      sizes[i] = alpha * 0.3;
+    }
+
+    const trailGeometry = new THREE.BufferGeometry();
+    trailGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    trailGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    trailGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+    const trailMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        time: { value: Date.now() * 0.001 }
+      },
+      vertexShader: `
+        attribute float size;
+        varying vec3 vColor;
+        varying float vAlpha;
+        
+        void main() {
+          vColor = color;
+          vAlpha = size * 3.0;
+          
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = size * 200.0 * (1.0 / -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform float time;
+        varying vec3 vColor;
+        varying float vAlpha;
+        
+        void main() {
+          vec2 center = gl_PointCoord - vec2(0.5);
+          float dist = length(center);
+          
+          if (dist > 0.5) discard;
+          
+          float glow = 1.0 - smoothstep(0.0, 0.5, dist);
+          float pulse = sin(time * 10.0) * 0.3 + 0.7;
+          
+          gl_FragColor = vec4(vColor * glow * pulse, vAlpha * glow);
+        }
+      `,
+      transparent: true,
+      vertexColors: true,
+      blending: THREE.AdditiveBlending
+    });
+
+    const trailPoints = new THREE.Points(trailGeometry, trailMaterial);
+    this.scene.add(trailPoints);
+    this.ballTrail.push(trailPoints);
+  }
+
   public destroy(): void {
     if (this.animationId) {
       cancelAnimationFrame(this.animationId);
     }
+    
+    // Clean up trail
+    this.ballTrail.forEach(trail => this.scene.remove(trail));
+    this.ballTrail = [];
     
     this.inputManager.destroy();
     this.renderer.dispose();

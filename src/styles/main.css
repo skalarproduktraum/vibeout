@@ -5,10 +5,11 @@
 }
 
 body {
-  font-family: 'Arial', sans-serif;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  font-family: 'Courier New', monospace;
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a0033 50%, #0a0a0a 100%);
+  color: #00ffff;
   overflow: hidden;
+  text-shadow: 0 0 10px #00ffff;
 }
 
 #app {
@@ -33,11 +34,14 @@ body {
 }
 
 #ui-overlay > div {
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid #00ffff;
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
   padding: 8px 12px;
   border-radius: 5px;
   font-size: 18px;
   font-weight: bold;
+  color: #00ffff;
 }
 
 #level-selector {
@@ -48,7 +52,8 @@ body {
 
 #level-selector label {
   font-size: 14px;
-  color: #ccc;
+  color: #ff00ff;
+  text-shadow: 0 0 8px #ff00ff;
 }
 
 #level-buttons {
@@ -59,31 +64,39 @@ body {
 
 .level-btn {
   padding: 8px 12px;
-  border: 2px solid #666;
+  border: 2px solid #00ffff;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: rgba(0, 255, 255, 0.1);
+  color: #00ffff;
   font-size: 14px;
   font-weight: bold;
+  font-family: 'Courier New', monospace;
   cursor: pointer;
   transition: all 0.3s;
   min-width: 35px;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+  text-shadow: 0 0 5px #00ffff;
 }
 
 .level-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: #4CAF50;
+  background: rgba(0, 255, 255, 0.2);
+  border-color: #ff00ff;
+  color: #ff00ff;
+  text-shadow: 0 0 8px #ff00ff;
+  box-shadow: 0 0 15px rgba(255, 0, 255, 0.5);
 }
 
 .level-btn.active {
-  background: #4CAF50;
-  border-color: #4CAF50;
-  color: white;
+  background: rgba(255, 0, 255, 0.3);
+  border-color: #ff00ff;
+  color: #ff00ff;
+  text-shadow: 0 0 10px #ff00ff;
+  box-shadow: 0 0 20px rgba(255, 0, 255, 0.7);
 }
 
 .level-btn.active:hover {
-  background: #45a049;
-  border-color: #45a049;
+  background: rgba(255, 0, 255, 0.4);
+  border-color: #ff00ff;
 }
 
 #controls {
@@ -94,39 +107,57 @@ body {
 
 button {
   padding: 10px 20px;
-  border: none;
+  border: 2px solid #00ff80;
   border-radius: 5px;
-  background: #4CAF50;
-  color: white;
+  background: rgba(0, 255, 128, 0.2);
+  color: #00ff80;
   font-size: 16px;
   font-weight: bold;
+  font-family: 'Courier New', monospace;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: all 0.3s;
+  box-shadow: 0 0 15px rgba(0, 255, 128, 0.3);
+  text-shadow: 0 0 5px #00ff80;
 }
 
 button:hover {
-  background: #45a049;
+  background: rgba(0, 255, 128, 0.3);
+  box-shadow: 0 0 25px rgba(0, 255, 128, 0.5);
 }
 
 button:disabled {
-  background: #666;
+  background: rgba(102, 102, 102, 0.2);
+  border-color: #666;
+  color: #666;
+  box-shadow: none;
+  text-shadow: none;
   cursor: not-allowed;
 }
 
 #pause-btn {
-  background: #ff9800;
+  background: rgba(255, 128, 0, 0.2);
+  border-color: #ff8000;
+  color: #ff8000;
+  box-shadow: 0 0 15px rgba(255, 128, 0, 0.3);
+  text-shadow: 0 0 5px #ff8000;
 }
 
 #pause-btn:hover {
-  background: #e68900;
+  background: rgba(255, 128, 0, 0.3);
+  box-shadow: 0 0 25px rgba(255, 128, 0, 0.5);
 }
 
 #reset-btn {
-  background: #f44336;
+  background: rgba(255, 0, 128, 0.2);
+  border-color: #ff0080;
+  color: #ff0080;
+  box-shadow: 0 0 15px rgba(255, 0, 128, 0.3);
+  text-shadow: 0 0 5px #ff0080;
 }
 
 #reset-btn:hover {
-  background: #d32f2f;
+  background: rgba(255, 0, 128, 0.3);
+  box-shadow: 0 0 25px rgba(255, 0, 128, 0.5);
 }
 
 .modal {
@@ -135,7 +166,7 @@ button:disabled {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.9);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -143,27 +174,39 @@ button:disabled {
 }
 
 .modal-content {
-  background: #333;
+  background: rgba(0, 0, 0, 0.9);
+  border: 2px solid #00ffff;
   padding: 30px;
   border-radius: 10px;
   text-align: center;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+  color: #00ffff;
 }
 
 .modal-content h2 {
   margin-bottom: 20px;
   font-size: 24px;
+  color: #ff00ff;
+  text-shadow: 0 0 15px #ff00ff;
+  font-family: 'Courier New', monospace;
 }
 
 .modal-content p {
   margin-bottom: 20px;
   font-size: 18px;
+  font-family: 'Courier New', monospace;
+  text-shadow: 0 0 8px #00ffff;
 }
 
 #restart-btn {
-  background: #2196F3;
+  background: rgba(0, 128, 255, 0.2);
+  border-color: #0080ff;
+  color: #0080ff;
+  box-shadow: 0 0 15px rgba(0, 128, 255, 0.3);
+  text-shadow: 0 0 5px #0080ff;
 }
 
 #restart-btn:hover {
-  background: #1976D2;
+  background: rgba(0, 128, 255, 0.3);
+  box-shadow: 0 0 25px rgba(0, 128, 255, 0.5);
 }

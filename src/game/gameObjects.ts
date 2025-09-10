@@ -5,7 +5,8 @@ export class GameObjectFactory {
   static createPaddle(config: GameConfig): Paddle {
     const geometry = new THREE.BoxGeometry(2, 0.2, 1);
     const material = new THREE.MeshPhongMaterial({ 
-      color: 0x00ff00,
+      color: 0x00ffff,
+      emissive: 0x003333,
       shininess: 100 
     });
     const mesh = new THREE.Mesh(geometry, material);
@@ -29,7 +30,8 @@ export class GameObjectFactory {
   static createBall(config: GameConfig): Ball {
     const geometry = new THREE.SphereGeometry(0.2, 16, 16);
     const material = new THREE.MeshPhongMaterial({ 
-      color: 0xffffff,
+      color: 0x00ffff,
+      emissive: 0x006666,
       shininess: 100 
     });
     const mesh = new THREE.Mesh(geometry, material);
@@ -41,7 +43,7 @@ export class GameObjectFactory {
     const direction = new THREE.Vector3(0, 1, 0);
     const origin = new THREE.Vector3(0, 0, 0);
     const length = 0.6;
-    const arrowColor = 0xffff00;
+    const arrowColor = 0xff00ff;
     const directionArrow = new THREE.ArrowHelper(direction, origin, length, arrowColor, length * 0.3, length * 0.2);
     
     return {
@@ -60,14 +62,14 @@ export class GameObjectFactory {
     const brickDepth = (config.depth - 2) / config.brickLayers;
     
     const colors = [
-      new THREE.Color(0xff0000), // Red
-      new THREE.Color(0xff8800), // Orange
-      new THREE.Color(0xffff00), // Yellow
-      new THREE.Color(0x00ff00), // Green
-      new THREE.Color(0x0088ff), // Blue
-      new THREE.Color(0x8800ff), // Purple
+      new THREE.Color(0xff0080), // Hot Pink
+      new THREE.Color(0x00ffff), // Cyan
       new THREE.Color(0xff00ff), // Magenta
-      new THREE.Color(0x888888), // Gray (for indestructible)
+      new THREE.Color(0x80ff00), // Electric Lime
+      new THREE.Color(0x0080ff), // Electric Blue
+      new THREE.Color(0xff8000), // Electric Orange
+      new THREE.Color(0x8000ff), // Electric Purple
+      new THREE.Color(0x666666), // Dark Gray (for indestructible)
     ];
 
     for (let layer = 0; layer < config.brickLayers; layer++) {
@@ -77,9 +79,11 @@ export class GameObjectFactory {
           
           // Use different colors for different layers and rows
           const colorIndex = (layer * config.brickRows + row) % (colors.length - 1); // Exclude gray
+          const brickColor = colors[colorIndex];
           const material = new THREE.MeshPhongMaterial({ 
-            color: colors[colorIndex],
-            shininess: 50 
+            color: brickColor,
+            emissive: brickColor.clone().multiplyScalar(0.3),
+            shininess: 100 
           });
           const mesh = new THREE.Mesh(geometry, material);
           
@@ -116,14 +120,14 @@ export class GameObjectFactory {
     const brickDepth = (config.depth - 2) / levelConfig.brickLayout.length;
     
     const colors = [
-      new THREE.Color(0xff0000), // Red
-      new THREE.Color(0xff8800), // Orange
-      new THREE.Color(0xffff00), // Yellow
-      new THREE.Color(0x00ff00), // Green
-      new THREE.Color(0x0088ff), // Blue
-      new THREE.Color(0x8800ff), // Purple
+      new THREE.Color(0xff0080), // Hot Pink
+      new THREE.Color(0x00ffff), // Cyan
       new THREE.Color(0xff00ff), // Magenta
-      new THREE.Color(0x444444), // Dark gray (for indestructible)
+      new THREE.Color(0x80ff00), // Electric Lime
+      new THREE.Color(0x0080ff), // Electric Blue
+      new THREE.Color(0xff8000), // Electric Orange
+      new THREE.Color(0x8000ff), // Electric Purple
+      new THREE.Color(0x333333), // Dark gray (for indestructible)
     ];
 
     for (let layer = 0; layer < levelConfig.brickLayout.length; layer++) {
@@ -136,14 +140,17 @@ export class GameObjectFactory {
           const geometry = new THREE.BoxGeometry(brickWidth - 0.1, brickHeight, brickDepth - 0.1);
           
           // Different material for indestructible blocks
+          const brickColor = colors[brickConfig.colorIndex];
           const material = brickConfig.type === BrickType.INDESTRUCTIBLE 
             ? new THREE.MeshPhongMaterial({ 
-                color: colors[brickConfig.colorIndex],
-                shininess: 100
+                color: brickColor,
+                emissive: brickColor.clone().multiplyScalar(0.1),
+                shininess: 150
               })
             : new THREE.MeshPhongMaterial({ 
-                color: colors[brickConfig.colorIndex],
-                shininess: 50 
+                color: brickColor,
+                emissive: brickColor.clone().multiplyScalar(0.3),
+                shininess: 100 
               });
           
           const mesh = new THREE.Mesh(geometry, material);
@@ -174,9 +181,10 @@ export class GameObjectFactory {
   static createWalls(config: GameConfig): THREE.Mesh[] {
     const walls: THREE.Mesh[] = [];
     const wallMaterial = new THREE.MeshPhongMaterial({ 
-      color: 0x444444,
+      color: 0x00ffff,
+      emissive: 0x002222,
       transparent: true,
-      opacity: 0.3 
+      opacity: 0.2 
     });
     
     const leftWall = new THREE.Mesh(
