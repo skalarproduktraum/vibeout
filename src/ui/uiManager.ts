@@ -7,7 +7,7 @@ export class UIManager {
     scoreValue: HTMLElement;
     livesValue: HTMLElement;
     levelValue: HTMLElement;
-    levelSelect: HTMLSelectElement;
+    levelButtons: NodeListOf<HTMLButtonElement>;
     startBtn: HTMLButtonElement;
     pauseBtn: HTMLButtonElement;
     resetBtn: HTMLButtonElement;
@@ -28,7 +28,7 @@ export class UIManager {
       scoreValue: document.getElementById('score-value')!,
       livesValue: document.getElementById('lives-value')!,
       levelValue: document.getElementById('level-value')!,
-      levelSelect: document.getElementById('level-select') as HTMLSelectElement,
+      levelButtons: document.querySelectorAll('.level-btn') as NodeListOf<HTMLButtonElement>,
       startBtn: document.getElementById('start-btn') as HTMLButtonElement,
       pauseBtn: document.getElementById('pause-btn') as HTMLButtonElement,
       resetBtn: document.getElementById('reset-btn') as HTMLButtonElement,
@@ -59,10 +59,13 @@ export class UIManager {
       this.updateUIForReset();
     });
 
-    this.elements.levelSelect.addEventListener('change', () => {
-      const selectedLevel = parseInt(this.elements.levelSelect.value);
-      this.gameEngine.changeLevel(selectedLevel);
-      this.updateUIForReset();
+    this.elements.levelButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const selectedLevel = parseInt(button.dataset.level || '1');
+        this.gameEngine.changeLevel(selectedLevel);
+        this.updateLevelButtons(selectedLevel);
+        this.updateUIForReset();
+      });
     });
   }
 
@@ -117,6 +120,15 @@ export class UIManager {
   private updateLevel(level: number): void {
     this.elements.levelValue.textContent = level.toString();
     this.animateValue(this.elements.levelValue);
+  }
+
+  private updateLevelButtons(selectedLevel: number): void {
+    this.elements.levelButtons.forEach(button => {
+      button.classList.remove('active');
+      if (parseInt(button.dataset.level || '1') === selectedLevel) {
+        button.classList.add('active');
+      }
+    });
   }
 
   private updatePauseButton(): void {

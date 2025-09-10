@@ -12,6 +12,7 @@ A modern 3D breakout game built with Three.js, TypeScript, and Vite. Features st
 - 🏹 Directional arrow showing ball flight path for better visualization
 - 🎯 Multiple selectable levels with unique block distributions
 - 🛡️ Indestructible blocks that provide strategic challenges
+- 📷 360° camera rotation with keyboard (Q/E) and mouse controls
 - 📈 Progressive difficulty with multiple levels
 - ⚡ Fast development with Vite and hot reload
 - 🧪 Comprehensive test coverage with Vitest
@@ -51,10 +52,12 @@ npm run dev
 
 - **A / D** or **Left/Right Arrow Keys**: Move paddle left/right
 - **W / S** or **Up/Down Arrow Keys**: Move paddle forward/backward
+- **Q / E**: Rotate camera around the scene for better viewing angles
+- **Mouse Drag**: Click and drag to rotate camera smoothly
 - **Space**: Start game / Launch ball
 - **P**: Pause/Resume game
 - **R**: Reset game
-- **Level Selector**: Choose from 5 different levels with unique challenges
+- **Level Buttons**: Click numbered buttons (1-5) to select different levels
 
 ## Scripts
 
@@ -145,9 +148,16 @@ Manages game levels and configurations:
 - Indestructible blocks reflect ball without destruction
 - Ball direction visualization with arrow indicator
 
+### Camera System
+- **360° Rotation**: Use Q/E keys or mouse drag to rotate camera around the scene
+- **Always Available**: Camera controls work even when game is paused
+- **Smooth Movement**: Fluid camera rotation for comfortable gameplay
+- **Optimal Viewing**: Find the best angle to navigate challenging 3D levels
+- **Mouse Sensitivity**: Configurable mouse sensitivity for precise control
+
 ### Level System
 - **5 Unique Levels**: Each with distinct block patterns and challenges
-- **Level Selection**: Choose any level from the UI dropdown
+- **Level Selection**: Click numbered buttons to instantly switch between levels
 - **Block Types**: Normal (destructible) and indestructible blocks
 - **Strategic Gameplay**: Indestructible blocks create maze-like patterns
 - **Level Progression**: Increasing complexity and unique layouts

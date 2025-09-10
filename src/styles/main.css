@@ -51,19 +51,39 @@ body {
   color: #ccc;
 }
 
-#level-select {
-  padding: 5px 8px;
-  border: none;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #333;
-  font-size: 14px;
-  font-weight: normal;
-  cursor: pointer;
+#level-buttons {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
-#level-select:focus {
-  outline: 2px solid #4CAF50;
+.level-btn {
+  padding: 8px 12px;
+  border: 2px solid #666;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+  min-width: 35px;
+}
+
+.level-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #4CAF50;
+}
+
+.level-btn.active {
+  background: #4CAF50;
+  border-color: #4CAF50;
+  color: white;
+}
+
+.level-btn.active:hover {
+  background: #45a049;
+  border-color: #45a049;
 }
 
 #controls {

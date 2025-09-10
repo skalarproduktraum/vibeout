@@ -52,6 +52,8 @@ class BreakoutGame {
       <strong>Controls:</strong><br>
       A/D or Left/Right Arrow Keys: Move paddle left/right<br>
       W/S or Up/Down Arrow Keys: Move paddle forward/backward<br>
+      Q/E: Rotate camera around scene<br>
+      Mouse Drag: Rotate camera smoothly<br>
       Space: Start game / Launch ball<br>
       P: Pause<br>
       R: Reset

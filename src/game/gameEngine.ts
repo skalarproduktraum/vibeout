@@ -18,6 +18,9 @@ export class GameEngine extends EventEmitter {
   private clock: THREE.Clock;
   private animationId: number | null = null;
   private ballLaunched = false;
+  private cameraRadius = 18;
+  private cameraAngle = 0;
+  private cameraHeight = 8;
 
   constructor(container: HTMLElement) {
     super();
@@ -54,7 +57,8 @@ export class GameEngine extends EventEmitter {
     this.setupInputEvents();
     this.setupWindowResize();
     
-    this.render();
+    // Start animation loop immediately for camera controls
+    this.animate();
   }
 
   private setupScene(container: HTMLElement): void {
@@ -67,8 +71,7 @@ export class GameEngine extends EventEmitter {
       0.1,
       1000
     );
-    this.camera.position.set(0, 8, 15);
-    this.camera.lookAt(0, 0, 0);
+    this.updateCameraPosition();
     
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setSize(container.clientWidth, container.clientHeight);
@@ -157,9 +160,12 @@ export class GameEngine extends EventEmitter {
   }
 
   private gameLoop(): void {
-    if (!this.state.isRunning || this.state.isPaused) return;
-
     const deltaTime = this.clock.getDelta();
+    
+    // Allow camera rotation even when paused
+    this.updateCamera(deltaTime);
+    
+    if (!this.state.isRunning || this.state.isPaused) return;
     
     this.updatePaddle(deltaTime);
     this.updateBall(deltaTime);
@@ -229,6 +235,38 @@ export class GameEngine extends EventEmitter {
     } else {
       // Hide arrow when ball is stationary
       ball.directionArrow.visible = false;
+    }
+  }
+
+  private updateCameraPosition(): void {
+    const x = Math.sin(this.cameraAngle) * this.cameraRadius;
+    const z = Math.cos(this.cameraAngle) * this.cameraRadius;
+    
+    this.camera.position.set(x, this.cameraHeight, z);
+    this.camera.lookAt(0, 0, 0);
+  }
+
+  private updateCamera(deltaTime: number): void {
+    const inputState = this.inputManager.getInputState();
+    const mouseMovement = this.inputManager.getMouseMovement();
+    const rotationSpeed = 2.0; // radians per second
+    const mouseSensitivity = 0.005; // adjust sensitivity
+    
+    // Keyboard camera rotation
+    if (inputState.cameraLeft) {
+      this.cameraAngle -= rotationSpeed * deltaTime;
+      this.updateCameraPosition();
+    }
+    
+    if (inputState.cameraRight) {
+      this.cameraAngle += rotationSpeed * deltaTime;
+      this.updateCameraPosition();
+    }
+    
+    // Mouse camera rotation
+    if (mouseMovement.x !== 0) {
+      this.cameraAngle += mouseMovement.x * mouseSensitivity;
+      this.updateCameraPosition();
     }
   }
 
@@ -319,7 +357,6 @@ export class GameEngine extends EventEmitter {
     this.state.gameOver = false;
     
     this.clock.start();
-    this.animate();
   }
 
   public togglePause(): void {
@@ -395,11 +432,6 @@ export class GameEngine extends EventEmitter {
     // Emit UI updates
     this.emit(GameEvent.SCORE_UPDATE, { score: this.state.score } as EventData[GameEvent.SCORE_UPDATE]);
     this.emit(GameEvent.LIVES_UPDATE, { lives: this.state.lives } as EventData[GameEvent.LIVES_UPDATE]);
-    
-    if (this.animationId) {
-      cancelAnimationFrame(this.animationId);
-      this.animationId = null;
-    }
   }
 
   private launchBall(): void {

@@ -82,6 +82,8 @@ export interface InputState {
   forward: boolean;
   backward: boolean;
   space: boolean;
+  cameraLeft: boolean;
+  cameraRight: boolean;
 }
 
 export enum GameEvent {

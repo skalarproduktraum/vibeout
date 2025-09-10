@@ -7,10 +7,14 @@ export class InputManager extends EventEmitter {
     right: false,
     forward: false,
     backward: false,
-    space: false
+    space: false,
+    cameraLeft: false,
+    cameraRight: false
   };
 
   private keysPressed = new Set<string>();
+  private mouseMovement = { x: 0, y: 0 };
+  private isMouseDragging = false;
 
   constructor() {
     super();
@@ -21,6 +25,9 @@ export class InputManager extends EventEmitter {
     window.addEventListener('keydown', this.handleKeyDown.bind(this));
     window.addEventListener('keyup', this.handleKeyUp.bind(this));
     window.addEventListener('blur', this.handleWindowBlur.bind(this));
+    window.addEventListener('mousedown', this.handleMouseDown.bind(this));
+    window.addEventListener('mouseup', this.handleMouseUp.bind(this));
+    window.addEventListener('mousemove', this.handleMouseMove.bind(this));
   }
 
   private handleKeyDown(event: KeyboardEvent): void {
@@ -62,6 +69,14 @@ export class InputManager extends EventEmitter {
         this.emit('resetPressed');
         event.preventDefault();
         break;
+      case 'KeyQ':
+        this.inputState.cameraLeft = true;
+        event.preventDefault();
+        break;
+      case 'KeyE':
+        this.inputState.cameraRight = true;
+        event.preventDefault();
+        break;
     }
   }
 
@@ -88,6 +103,12 @@ export class InputManager extends EventEmitter {
       case 'Space':
         this.inputState.space = false;
         break;
+      case 'KeyQ':
+        this.inputState.cameraLeft = false;
+        break;
+      case 'KeyE':
+        this.inputState.cameraRight = false;
+        break;
     }
   }
 
@@ -97,8 +118,41 @@ export class InputManager extends EventEmitter {
     this.inputState.forward = false;
     this.inputState.backward = false;
     this.inputState.space = false;
+    this.inputState.cameraLeft = false;
+    this.inputState.cameraRight = false;
     this.keysPressed.clear();
     this.emit('windowBlur');
+  }
+
+  private handleMouseDown(event: MouseEvent): void {
+    // Only start dragging with left mouse button
+    if (event.button === 0) {
+      this.isMouseDragging = true;
+      event.preventDefault();
+    }
+  }
+
+  private handleMouseUp(event: MouseEvent): void {
+    if (event.button === 0) {
+      this.isMouseDragging = false;
+      this.mouseMovement.x = 0;
+      this.mouseMovement.y = 0;
+    }
+  }
+
+  private handleMouseMove(event: MouseEvent): void {
+    if (this.isMouseDragging) {
+      this.mouseMovement.x = event.movementX;
+      this.mouseMovement.y = event.movementY;
+    }
+  }
+
+  getMouseMovement(): { x: number; y: number } {
+    const movement = { ...this.mouseMovement };
+    // Reset movement after reading
+    this.mouseMovement.x = 0;
+    this.mouseMovement.y = 0;
+    return movement;
   }
 
   getInputState(): InputState {
@@ -109,6 +163,9 @@ export class InputManager extends EventEmitter {
     window.removeEventListener('keydown', this.handleKeyDown.bind(this));
     window.removeEventListener('keyup', this.handleKeyUp.bind(this));
     window.removeEventListener('blur', this.handleWindowBlur.bind(this));
+    window.removeEventListener('mousedown', this.handleMouseDown.bind(this));
+    window.removeEventListener('mouseup', this.handleMouseUp.bind(this));
+    window.removeEventListener('mousemove', this.handleMouseMove.bind(this));
     this.removeAllListeners();
   }
 }
